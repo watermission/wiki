@@ -1,0 +1,2 @@
+<button type="button" class="article-action" data-favorite="{{ a.url }}" aria-pressed="{{ 'true' if favorite else 'false' }}"
+  aria-label="Favorite {{ a.title | escape }}" data-tooltip="{{ 'Remove from favorites' if favorite else 'Add to favorites' }}" hidden>{{ icon('star') }}</button>

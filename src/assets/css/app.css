@@ -1,3 +1,4 @@
 @import 'chrome/base.css';
 @import 'blocks/wiki.css';
+@import "blocks/editor.css";
 @tailwind utilities;

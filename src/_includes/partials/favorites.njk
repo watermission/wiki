@@ -1,0 +1,23 @@
+{% from "partials/icons.njk" import icon %}
+<main class="wrap py-10">
+  <a class="accent link text-sm" href="/">All articles</a>
+  <h1 class="font-bold text-3xl my-6">Favorites</h1>
+  {% include "partials/favorite-status.njk" %}
+  <div class="grid gap-4">
+    {% set favorite = true %}
+    {% for a in items %}
+    <article data-favorite-row class="panel flex gap-4 items-center p-5">
+      <a class="grow link" href="{{ a.url }}">
+        <h2 class="text-lg font-bold">{{ a.title | escape }}</h2>
+        <p class="mt-2 text-sm">{{ a.excerpt | escape }}</p>
+      </a>
+      {% include "partials/star.njk" %}
+    </article>
+    {% endfor %}
+    <div id="favorites-empty" class="panel text-center py-10 px-5" {% if items.length %}hidden{% endif %}>
+      <h2 class="font-bold text-lg">No favorites yet</h2>
+      <p class="mt-2 mb-4">Select the star on an article to save it here.</p>
+      <a class="accent link font-medium" href="/">Browse all articles</a>
+    </div>
+  </div>
+</main>

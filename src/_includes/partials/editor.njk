@@ -1,0 +1,43 @@
+<dialog class="editor" aria-labelledby="editor-title" data-url="{{ a.url }}" data-revision="{{ a.revision }}">
+  <form class="editor__form">
+    <header class="editor__bar">
+      <div>
+        <span class="accent text-xs font-bold uppercase tracking-wider">Edit article</span>
+        <h2 id="editor-title" class="text-xl font-bold">{{ a.title | escape }}</h2>
+      </div>
+      <button type="button" class="editor__close" aria-label="Close editor">×</button>
+    </header>
+    <div class="editor__fields">
+      <div class="grid sm:grid-cols-2 gap-5">
+        {% for key in ['categories','tags'] %}
+        <div class="grid gap-2">
+          <label class="font-bold text-sm" for="add-{{ key }}">{{ key | capitalize }}</label>
+          <div class="editor__labels" data-key="{{ key }}">
+            {% for label in a[key] %}<button type="button" class="chip">{{ label | escape }}</button>{% endfor %}
+            <input id="add-{{ key }}" list="choices-{{ key }}" maxlength="64" placeholder="Add {{ 'category' if key=='categories' else 'tag' }}…" autocomplete="off">
+          </div>
+          <datalist id="choices-{{ key }}">
+            {% for opt in collections.articles | options(key) %}<option value="{{ opt.label | escape }}"></option>{% endfor %}
+          </datalist>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="text-xs mt-2">Choose a suggestion or type a new label and press Enter.</p>
+      <div class="flex items-center justify-between my-3">
+        <h3 class="font-bold text-sm">Content</h3>
+        <button class="accent link text-sm" type="button" id="source-mode">Edit Markdown</button>
+      </div>
+      <div class="editor__body">
+        <div role="group" aria-label="Formatting" class="editor__tools"></div>
+        <div id="rich-text"></div>
+        <textarea id="markdown" aria-label="Markdown content" hidden>{{ a.body | escape }}</textarea>
+      </div>
+    </div>
+    <footer class="editor__bar">
+      <span role="status" class="text-sm"></span>
+      <button type="button" class="editor__cancel link text-sm font-medium ml-auto">Cancel</button>
+      <button type="submit" class="editor__primary">Save changes</button>
+    </footer>
+  </form>
+</dialog>
+<script src="/js/editor.js" defer></script>

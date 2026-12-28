@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 
+import { wikiStore } from './wiki-store.mjs'
+import { wikiRoute } from './wiki-routes.mjs'
+import { mcp } from './mcp.mjs'
 import { randomBytes } from 'node:crypto'
 import { handleAuthRequest, createAuthServer, NEON_AUTH_SESSION_COOKIE_NAME } from '@neon/auth/server'
 
@@ -10,6 +13,7 @@ const cookieSecret = randomBytes(32).toString('hex')
 const unavailable = error => error?.status >= 500 || error?.status === 429
 
 const publicPaths = new Set([
+  '/oauth/login/', '/oauth/consent/', '/js/oauth.js',
   '/login/', '/css/app.css', '/js/chrome/theme.js', '/js/chrome/login.js',
   '/logo.svg', '/logo-color.svg', '/favicon.svg', '/apple-touch-icon.png',
   '/images/footer-bg-1200.webp', '/images/footer-bg-2400.webp',
@@ -19,6 +23,7 @@ const publicPaths = new Set([
 function settings() {
   const local = existsSync('.env.local') ? parseEnv(readFileSync('.env.local','utf8')) : {}
   return {
+    database: process.env.DATABASE_URL ?? local.DATABASE_URL,
     base: process.env.NEON_AUTH_BASE_URL ?? local.NEON_AUTH_BASE_URL,
     site: process.env.SITE_URL || 'http://localhost:8080'
   }
@@ -42,7 +47,7 @@ async function readForm(req) {
   return new URLSearchParams(Buffer.concat(chunks).toString())
 }
 
-export function neonAuth({base,site} = settings()) {
+export function neonAuth({base,site,database,store=wikiStore(database)} = settings()) {
   const origin = new URL(site).origin
   const secure = origin.startsWith('https:')
   const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
@@ -50,7 +55,10 @@ export function neonAuth({base,site} = settings()) {
   const cookie = value => name+'='+value+'; HttpOnly; Path=/; SameSite=Lax'+
     (secure ? '; Secure' : '') + (value ? '' : '; Max-Age=0')
 
-  return async (req,res,next) => {
+  const handleMcp = mcp({base,site,articles:store?.articles})
+  return (req,res,next) => handleMcp(req,res,()=>wiki(req,res,next))
+
+  async function wiki(req,res,next) {
     res.setHeader('Cache-Control','private, no-store')
     res.setHeader('Vary','Cookie')
     res.setHeader('Referrer-Policy','same-origin')
@@ -64,6 +72,10 @@ export function neonAuth({base,site} = settings()) {
       respond(303,'')
     }
     const path = req.url.split('?')[0]
+    if (path.startsWith('/oauth/')) {
+      res.setHeader('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'")
+      res.setHeader('Referrer-Policy','no-referrer')
+    }
     const read = ['GET','HEAD'].includes(req.method)
     if (read && publicPaths.has(path)) return next()
     if (read && path === '/login') return redirect('/login/')
@@ -85,7 +97,10 @@ export function neonAuth({base,site} = settings()) {
           }
         })
       })
-      if (!read) {
+      const editing = req.method==='PUT' && (path.startsWith('/wiki/') || path==='/favorites/')
+      if (editing && req.headers.origin!==origin) return respond(403,'Invalid origin.')
+      if (editing && req.headers['content-type']?.split(';')[0]!=='application/json') return respond(415,'Expected JSON.')
+      if (!read && !editing) {
         if (req.method !== 'POST' || !['/login/','/logout','/login/request-code','/login/reset-password'].includes(path)) return respond(405,'Method not allowed.')
         if (req.headers.origin !== origin) return respond(403,'Invalid origin.')
         if (path === '/logout') {
@@ -135,13 +150,15 @@ export function neonAuth({base,site} = settings()) {
         if (data?.session && Date.parse(data.session.expiresAt) > Date.now()) {
           if (data.user?.emailVerified === true && /@watermission\.org$/i.test(data.user.email)) {
             if (issuedToken) res.setHeader('Set-Cookie',cookie(issuedToken))
-            return next()
+            return wikiRoute(req,res,next,store,origin,data.user)
           }
           res.setHeader('Set-Cookie',cookie(''))
+          if (editing) return respond(403,'Access denied.')
           return redirect('/login/?denied=1')
         }
         res.setHeader('Set-Cookie',cookie(''))
       }
+      if (editing) return respond(401,'Sign in required.')
       if (path.endsWith('/') || req.headers['sec-fetch-mode'] === 'navigate') {
         return redirect('/login/?next='+encodeURIComponent(destination(req.url)))
       }

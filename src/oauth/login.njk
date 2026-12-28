@@ -1,0 +1,10 @@
+---
+layout: layouts/oauth.njk
+login: true
+title: Connect to the wiki
+---
+<form hidden class="grid gap-4" method="post">
+  <label class="grid gap-2">Email<input type="email" autocomplete="username" name="email" required></label>
+  <label class="grid gap-2">Password<input type="password" autocomplete="current-password" name="password" required></label>
+  <button type="submit" class="rounded-lg py-3 font-bold">Sign in to continue</button>
+</form>

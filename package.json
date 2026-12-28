@@ -14,12 +14,20 @@
     "auth:callback": "node --env-file=.env.local scripts/microsoft.mjs callback",
     "auth:test": "node --env-file=.env.local scripts/microsoft.mjs serve",
     "serve": "node scripts/serve.mjs",
-    "auth:account": "node --env-file=.env.local scripts/account.mjs"
+    "auth:account": "node --env-file=.env.local scripts/account.mjs",
+    "mcp:setup": "node scripts/setup-mcp.mjs",
+    "mcp:check": "node scripts/check-mcp.mjs",
+    "mcp:try": "node scripts/try-mcp.mjs",
+    "mcp:cloudflare": "npm run build && node scripts/cloudflare-mcp.mjs",
+    "mcp:ngrok": "npm run build && node scripts/cloudflare-mcp.mjs --ngrok",
+    "mcp:restore": "node scripts/cloudflare-mcp.mjs --restore"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.8",
+    "@electric-sql/pglite": "^0.3.16",
     "esbuild": "^0.28.2",
-    "markdown-it": "^14.3.4",
+    "jsdom": "^23.2.0",
+    "mdast-util-to-markdown": "^2.2.1",
     "postcss": "^8.5.34",
     "postcss-import": "^17.0.1",
     "postcss-selector-parser": "^6.1.5",
@@ -29,6 +37,13 @@
     "@neon/auth": "^0.8.2",
     "@neon/config": "^1.20.0",
     "@neon/env": "^2.2.1",
+    "@neondatabase/serverless": "^1.2.2",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "jose": "^6.2.5",
+    "markdown-it": "^14.3.4",
+    "nunjucks": "^3.2.4",
     "send": "^1.2.1"
   }
 }

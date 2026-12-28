@@ -10,7 +10,7 @@ async function directory() {
   const query = form.elements.q
   const sort = $('#sort')
   const boxes = [...document.querySelectorAll('input[type=checkbox]')]
-  const cards = new Map([...document.querySelectorAll('.card')].map(el=>[el.pathname,el]))
+  const cards = new Map([...document.querySelectorAll('.card')].map(el=>[el.dataset.url,el]))
   const items = await (await fetch('/wiki.json')).json()
   const fuse = new Fuse(items,{
     ignoreLocation:true, threshold:0.33,

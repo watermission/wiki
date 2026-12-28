@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!eleventy.config.js
+!tailwind.config.cjs
+!src/
+!scripts/
+!vendor/
+!public/
+**/.env*
+**/.neon

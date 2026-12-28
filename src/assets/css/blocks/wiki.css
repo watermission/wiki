@@ -111,3 +111,42 @@
 .login__visibility:hover { color: var(--color--blue); background: var(--color--light-gray); }
 .login__visibility[aria-pressed=false] svg:last-child,
 .login__visibility[aria-pressed=true] svg:first-child { display: none; }
+
+.article-action {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+}
+.article-action:hover, .masthead__favorites[aria-current] { color: var(--accent); }
+.article-action:hover { box-shadow: 0 0 0 1px var(--accent); }
+.article-action[aria-pressed=true] svg, .masthead__favorites[aria-current] svg { fill: var(--color--yellow); }
+.article-action:disabled { cursor: progress; }
+.article-action::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: calc(100% + 5px);
+  white-space: nowrap;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--paper);
+  background: var(--ink);
+  padding: .3rem .6rem;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+.article-action:is(:hover,:focus-visible)::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .article-action::after { transition: opacity .2s; }
+}
+@media (max-width: 639px) {
+  .masthead__favorites, .masthead form button { min-height: 40px; min-width: 28px; justify-content: center; }
+}

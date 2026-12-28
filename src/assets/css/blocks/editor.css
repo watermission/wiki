@@ -1,0 +1,52 @@
+.editor {
+  margin: auto;
+  width: min(92vw, 860px);
+  max-height: 92dvh;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 16px;
+}
+.editor::backdrop { background: var(--color--navy); opacity: .72; }
+body:has(.editor[open]) { overflow: hidden; }
+.editor__form { display: flex; flex-direction: column; max-height: 92dvh; }
+.editor__bar { display: flex; align-items: center; gap: 1rem; padding: 1rem 5%; flex: none; }
+.editor__bar:has([role=status]:not(:empty)) { flex-wrap: wrap; }
+.editor__bar [role=status] { max-width: 28rem; }
+.editor__close { margin-left: auto; font-size: 1.8rem; width: 40px; border-radius: 50%; }
+.editor__primary {
+  color: var(--paper);
+  background: var(--accent);
+  border-radius: 8px;
+  padding: .7rem 1rem;
+  font-size: .875rem;
+  font-weight: 700;
+}
+.editor__primary:hover { background: var(--ink); }
+.editor__fields { overflow: auto; padding: 1.5rem 5%; border-block: 1px solid var(--ground); }
+.editor__body, .editor__labels { border: 1px solid var(--color--mid-gray); border-radius: 8px; }
+.editor__labels { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .6rem; }
+.editor__labels .chip { font-size: .8rem; }
+.editor__labels .chip::after { content: ' ×'; color: var(--accent); font-weight: 700; }
+.editor__labels input { min-width: 0; flex: 1 0 8rem; width: 8rem; padding: .3rem; font-size: .875rem; }
+.editor__tools {
+  display: flex;
+  flex-wrap: wrap;
+  position: sticky;
+  top: -1.5rem;
+  z-index: 1;
+  gap: .3rem;
+  padding: .5rem;
+  background: var(--ground);
+  border-radius: 8px 8px 0 0;
+}
+.editor__tools button { min-width: 34px; padding: .4rem; border-radius: 5px; font-size: .875rem; }
+.editor__tools [aria-label=Bold] { font-weight: 700; }
+.editor__tools [aria-label=Italic] { font-style: italic; }
+.editor__tools button:hover, .editor__close:hover { color: var(--accent); background: var(--paper); }
+.editor__tools [aria-pressed=true], .editor__tools [aria-pressed=true]:hover { background: var(--accent); color: var(--paper); }
+.editor button:disabled { opacity: .5; cursor: default; }
+.editor .prose, .editor textarea { display: block; width: 100%; min-height: 16rem; padding: 1.25rem; overflow-wrap: anywhere; }
+.editor textarea { min-height: 45vh; resize: vertical; line-height: 1.6; }
+.editor .prose { white-space: pre-wrap; }
+.editor__body:focus-within, .editor__labels:focus-within { border-color: var(--accent); }
+.prose blockquote { border-left: 3px solid var(--accent); padding-left: 1rem; }
