@@ -1,0 +1,56 @@
+---
+layout: layouts/base.njk
+title: Sign in
+login: true
+---
+{% from "partials/icons.njk" import icon %}
+{% macro passwordField(id, name, label) %}
+<div class="grid gap-2 text-sm font-medium">
+  <label for="{{ id }}">{{ label }}</label>
+  <div class="login__password relative">
+    <input id="{{ id }}" type="password" autocomplete="{{ 'current-password' if id == 'current-password' else 'new-password' }}" name="{{ name }}" required>
+    <button type="button" class="login__visibility" aria-controls="{{ id }}" aria-label="Show password" aria-pressed="false" hidden>
+      {{ icon('eye') }}{{ icon('eyeOff') }}
+    </button>
+  </div>
+</div>
+{% endmacro %}
+<main class="w-full max-w-sm mx-auto">
+  <h1 class="login__brand flex items-center justify-center gap-4 mb-10">
+    <img src="/logo.svg" width="155" alt="Water Mission">
+    <span class="masthead__title pl-4 font-bold">Marketing Wiki</span>
+  </h1>
+  <p class="login__message text-sm font-medium mb-4" role="alert" hidden></p>
+  <section id="signin">
+  <form method="post" class="grid gap-5">
+    <label class="grid gap-2 text-sm font-medium">Email
+      <input type="email" autocomplete="username" name="email" required>
+    </label>
+    {{ passwordField('current-password', 'password', 'Password') }}
+    <button type="submit" class="rounded-lg font-bold py-3">Sign in</button>
+  </form>
+  <a class="login__link" href="#forgot">I've forgot my password</a>
+  </section>
+  <section id="forgot" hidden>
+    <h2 class="font-bold text-xl mb-4">Reset your password</h2>
+    <form method="post" action="/login/request-code" class="grid gap-5">
+      <label class="grid gap-2 text-sm font-medium">Water Mission email address
+        <input type="email" autocomplete="username" name="email" required>
+      </label>
+      <button type="submit" class="rounded-lg font-bold py-3">Email me a code</button>
+    </form>
+    <form method="post" action="/login/reset-password" class="grid gap-5" hidden>
+      <span class="text-sm">If your account exists, check your email for a reset code.</span>
+      <input type="hidden" name="email" autocomplete="username">
+      <label class="grid gap-2 text-sm font-medium">Reset code
+        <input autocomplete="one-time-code" inputmode="numeric" name="otp" required>
+      </label>
+      {{ passwordField('new-password', 'password', 'New password') }}
+      {{ passwordField('confirm-password', 'confirm', 'Confirm new password') }}
+      <button type="submit" class="rounded-lg font-bold py-3">Reset password</button>
+      <a href="#request" class="link text-sm text-center">Request a new code</a>
+    </form>
+    <a class="login__link" href="#signin">Back to sign in</a>
+  </section>
+</main>
+<script src="/js/chrome/login.js"></script>

@@ -1,0 +1,55 @@
+---
+layout: layouts/base.njk
+---
+{% from "partials/icons.njk" import icon %}
+{% set items = collections.articles %}
+<main>
+  <section class="hero relative overflow-hidden px-5 py-10 sm:py-12 text-center">
+    <div class="relative">
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">How can we help?</h1>
+      <form role="search" class="hero__search mx-auto mt-6 flex gap-3 items-center rounded-xl p-2 pl-5">
+        {{ icon('search',23) }}
+        <input class="flex-1 min-w-0 py-2" type="search" name="q" aria-label="Search the wiki" placeholder="Search the wiki…">
+        <button class="rounded-lg px-4 sm:px-7 py-3 text-sm font-bold">Search</button>
+      </form>
+    </div>
+  </section>
+  <div class="wrap directory grid gap-7 lg:gap-10 py-9 items-start">
+    {% include "partials/filters.njk" %}
+    <section>
+      <div class="flex items-center justify-between gap-2 flex-wrap mb-5">
+        <h2 class="text-xl sm:text-2xl font-bold tracking-tight" aria-live="polite" id="count">All articles ({{ items.length }})</h2>
+        <label class="text-sm flex gap-2 items-center">Sort by
+          <select id="sort" class="rounded-lg p-2 font-medium">
+            <option value="az">A–Z</option><option value="za">Z–A</option>
+            <option value="new">Newest</option><option value="old">Oldest</option>
+            <option value="rank" hidden>Relevance</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid gap-4" id="articles">
+        {% for a in items %}
+        <a class="panel card flex gap-4 sm:gap-5 p-5 sm:p-6" href="{{ a.url }}">
+          <span class="card__icon hidden sm:grid place-items-center">{{ icon('file',23) }}</span>
+          <div class="grow">
+            <div class="flex justify-between gap-2 items-center">
+              <h3 class="font-bold text-lg sm:text-xl tracking-tight">{{ a.title | escape }}</h3>
+              {{ icon('arrow',22) }}
+            </div>
+            <p class="text-sm my-2 leading-relaxed">{{ a.excerpt | escape }}</p>
+            <div class="flex flex-wrap items-center gap-2 text-xs mt-4">
+              {% for c in a.categories %}<span class="card__category font-bold">{{ c | escape }}</span>{% endfor %}
+              {% for t in a.tags %}<span class="chip">{{ t | escape }}</span>{% endfor %}
+              <time class="sm:ml-auto" datetime="{{ a.created }}">{{ a.created | pretty }}</time>
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      <div hidden id="empty" class="panel p-8 text-center">No articles found. <button class="underline" data-clear>Clear search and filters</button></div>
+      <p hidden id="error">Search unavailable. Reload to try again.</p>
+    </section>
+  </div>
+</main>
+<script defer src="/vendor/fuse.min.js"></script>
+<script defer src="/js/blocks/search.js"></script>

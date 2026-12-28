@@ -1,0 +1,8 @@
+node_modules/
+_site/
+
+# Local Neon credentials and workspace state
+.env
+.env.*
+!.env.example
+.neon

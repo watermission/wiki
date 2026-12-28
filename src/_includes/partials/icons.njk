@@ -1,0 +1,14 @@
+{% macro icon(name, size=20) %}
+{% set paths = {
+logout:'M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h6M9 12h12m-5-5 5 5-5 5',
+moon:'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z',
+sun:'M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+search:'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6',
+eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
+eyeOff:'M3 3l18 18M9 5Q16 3 22 12l-3 4M6 7l-4 5q6 9 14 7M10 10a3 3 0 0 0 4 4',
+arrow:'M4 12h16m-6-6 6 6-6 6',
+filter:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
+file:'M5 2h9l5 5v15H5zM13 2v6h6M9 12h6m-6 4h6'
+} %}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ paths[name] }}"/></svg>
+{% endmacro %}

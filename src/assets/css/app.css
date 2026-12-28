@@ -1,0 +1,3 @@
+@import 'chrome/base.css';
+@import 'blocks/wiki.css';
+@tailwind utilities;

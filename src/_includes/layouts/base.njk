@@ -1,0 +1,38 @@
+{% from "partials/icons.njk" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if title %}{{ title | escape }} · {% endif %}Water Mission Marketing Wiki</title>
+{% if not login %}<script src="/js/chrome/theme.js"></script>{% endif %}
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="alternate" type="application/json" href="/wiki.json">
+</head>
+<body{% if login %} class="login"{% endif %}>
+{% if not login %}
+<header class="masthead">
+  <div class="wrap flex items-center justify-between py-5">
+    <a href="/" class="flex gap-3 sm:gap-6 items-center">
+      <img class="masthead__light" src="/logo-color.svg" alt="Water Mission">
+      <img class="masthead__dark" src="/logo.svg" alt="Water Mission">
+      <span class="masthead__title pl-3 sm:pl-6 font-bold sm:text-xl">Marketing Wiki</span>
+    </a>
+    <form class="ml-auto mr-3" method="post" action="/logout"><button class="link flex items-center gap-1.5 whitespace-nowrap text-xs font-medium">{{ icon('logout', 16) }}Log out</button></form>
+    <button class="masthead__toggle grid place-items-center" aria-label="Dark mode" id="theme">
+      <span class="masthead__light">{{ icon('moon') }}</span><span class="masthead__dark">{{ icon('sun') }}</span>
+    </button>
+  </div>
+</header>
+{% endif %}
+{{ content | safe }}
+{% if not login %}
+<footer class="wrap flex flex-wrap justify-between gap-4 text-xs py-8">
+  <span>Water Mission Marketing Wiki</span>
+  <nav class="flex gap-5"><a href="/llms.txt">AI index</a><a href="/llms-full.txt">Full text</a><a href="/wiki.json">JSON</a></nav>
+</footer>
+{% endif %}
+</body>
+</html>
