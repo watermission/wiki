@@ -1,9 +1,5 @@
 import { sourceArticles } from './wiki-store.mjs'
-import { createRequire } from 'node:module'
-
-// Load the same vendored UMD build as the directory, without executing user content.
-const require = createRequire(import.meta.url)
-const Fuse = require('../vendor/fuse.cjs')
+import Fuse from '../vendor/fuse.cjs'
 
 const definitions = [
   ['search','query','Search the Water Mission Marketing Wiki for relevant articles.'],
