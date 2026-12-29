@@ -1,0 +1,17 @@
+[build]
+  command = "npm run build"
+  publish = "_site"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["_site/**", "src/_includes/**", "vendor/fuse.cjs"]
+
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/wiki/:splat"
+  status = 200
+  force = true
+
+[build.environment]
+  NODE_VERSION = "26"
