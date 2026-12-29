@@ -78,7 +78,7 @@ input { accent-color: var(--accent); }
 button, select { cursor: pointer; }
 svg { display: block; flex: none; }
 :focus-visible, .chip:has(:focus-visible) { outline: 3px solid var(--color--orange); outline-offset: 2px; }
-.wrap { width: min(1120px,92%); margin-inline: auto; }
+.wrap { width: min(1240px,92%); margin-inline: auto; }
 .masthead, .panel, select { background: var(--paper); }
 .masthead img { width: clamp(94px,24vw,155px); }
 .masthead__title { border-left: 1px solid var(--color--mid-gray); }
@@ -92,4 +92,29 @@ footer a, .link {
 footer a:hover, .link:hover { text-decoration-color: currentColor; }
 .masthead a:hover, footer a:hover, select:hover { color: var(--accent); }
 .masthead__toggle:hover { background: var(--accent); color: var(--paper); }
+.account-menu { z-index: 20; }
+.account-menu__trigger { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--color--mid-gray); border-radius: 50%; background: var(--ground); font-size: .8rem; font-weight: 700; cursor: pointer; list-style: none; }
+.account-menu__trigger::-webkit-details-marker { display: none; }
+.account-menu__trigger::marker { content: ""; }
+.account-menu__trigger:hover, .account-menu[open] .account-menu__trigger { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.account-menu__panel { position: absolute; top: calc(100% + .65rem); right: 0; display: grid; gap: .25rem; min-width: 210px; padding: .5rem; border: 1px solid var(--color--mid-gray); border-radius: .75rem; background: var(--paper); box-shadow: 0 12px 32px #0003; }
+.account-menu__item { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 42px; padding: .6rem .7rem; border-radius: .5rem; text-align: left; font-size: .875rem; }
+.account-menu__item:hover, .account-menu__item[aria-current] { background: var(--ground); color: var(--accent); }
+.account-menu__item form, .account-menu__panel form { width: 100%; }
+.account-menu__item svg { width: 18px; height: 18px; }
+.new-article-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-width: 42px;
+  min-height: 42px;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .masthead__title { font-size: .8125rem; }
+}
 a.underline:hover, button.underline:hover, .prose a:hover { color: var(--ink); text-decoration-color: var(--accent); }

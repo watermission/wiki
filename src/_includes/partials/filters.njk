@@ -1,22 +1,20 @@
-<aside class="panel p-6">
-  <div class="flex items-center justify-between">
-    <h2 class="flex items-center gap-2 text-lg font-bold">{{ icon('filter') }} <span class="hidden md:block">Filters</span><button type="button" class="md:hidden" aria-expanded="false" aria-controls="choices" id="expand">Filters ▾</button></h2>
-    <button class="accent text-xs font-medium link" data-clear>Clear all</button>
-  </div>
-  <div id="choices" class="hidden md:block">
-  {% for key in ['categories','tags'] %}
-  <fieldset class="filters__group">
-    <legend class="font-bold text-sm mb-4">{{ key | capitalize }}</legend>
-    <div class="flex flex-wrap gap-2 {% if key=='categories' %}md:flex-col{% endif %}">
-      {% for opt in items | options(key) %}
-      <label class="flex items-center text-sm cursor-pointer {% if key=='tags' %}chip{% else %}filters__category{% endif %}">
-        <input type="checkbox" name="{{ key }}" value="{{ opt.label | escape }}" {% if key=='tags' %}class="sr-only"{% else %}class="filters__checkbox"{% endif %}>
-        {{ opt.label | escape }}
-        {% if key=='categories' %}<span class="md:ml-auto text-xs">{{ opt.count }}</span>{% endif %}
-      </label>
-      {% endfor %}
-    </div>
-  </fieldset>
-  {% endfor %}
+<aside class="filters panel p-5 sm:p-6 min-w-0">
+  <button type="button" class="md:hidden flex items-center gap-2 font-medium" aria-expanded="false" aria-controls="choices" id="expand">
+    {{ icon('filter') }} <span>Show filters</span>
+  </button>
+  <div id="choices" class="hidden md:block mt-6 md:mt-0">
+    {% for key in ['categories','tags'] %}
+    <fieldset class="min-w-0 first:mt-0 mt-8">
+      <legend class="font-medium uppercase tracking-[0.1rem] leading-none mb-[15px]">{{ key | capitalize }}</legend>
+      <div class="flex flex-wrap gap-[5px]">
+        {% for opt in items | options(key) %}
+        <label class="chip text-sm cursor-pointer">
+          <input type="checkbox" class="sr-only" name="{{ key }}" value="{{ opt.label | escape }}">
+          {{ opt.label | escape }}
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
   </div>
 </aside>

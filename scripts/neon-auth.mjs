@@ -97,7 +97,8 @@ export function neonAuth({base,site,database,store=wikiStore(database)} = settin
           }
         })
       })
-      const editing = req.method==='PUT' && (path.startsWith('/wiki/') || path==='/favorites/')
+      const editing = (req.method==='POST' && path==='/wiki/') ||
+        req.method==='PUT' && (path.startsWith('/wiki/') || path==='/favorites/')
       if (editing && req.headers.origin!==origin) return respond(403,'Invalid origin.')
       if (editing && req.headers['content-type']?.split(';')[0]!=='application/json') return respond(415,'Expected JSON.')
       if (!read && !editing) {

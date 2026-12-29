@@ -14,9 +14,9 @@ const user = {id:'person',email:'person@watermission.org',emailVerified:true}
 const [item] = await sourceArticles()
 const payload = {revision:0,body:'New intro\n\n## Zebrafish\n\n<script>unsafe()</script>',tags:['Wave','wave'],categories:['Planning']}
 
-async function visit(store,url,{edit,origin=site,login=user}={}) {
+async function visit(store,url,{edit,origin=site,login=user,method}={}) {
   const req = Readable.from(edit?[Buffer.from(JSON.stringify(edit))]:[])
-  req.method = edit?'PUT':'GET'
+  req.method = method || (edit?'PUT':'GET')
   req.url = url
   req.headers = {origin,'content-type':'application/json',cookie:'__Host-wiki_session=sample'}
   const original = globalThis.fetch
@@ -89,6 +89,27 @@ test('Tiptap loads, labels can be changed, and a conflict keeps the draft open',
   } finally { window.close() }
 })
 
+test('home cards keep multiple saved stars after client-side sorting',async t=>{
+  const items = await sourceArticles()
+  const urls = items.slice(0,2).map(a=>a.url)
+  const store = {articles:async()=>items,favorites:async()=>new Set(urls)}
+  const {window} = new JSDOM((await visit(store,'/')).body,{url:site,runScripts:'outside-only'})
+  t.after(()=>window.close())
+  window.fetch = async ()=>Response.json(items)
+  for (const file of ['vendor/fuse.min.js','js/blocks/favorites.js','js/blocks/search.js']) {
+    window.eval(await readFile('_site/'+file,'utf8'))
+  }
+  await new Promise(resolve=>setImmediate(resolve))
+  const sort = window.document.querySelector('#sort')
+  for (const order of ['za','az']) {
+    sort.querySelector('summary').click()
+    sort.querySelector('[data-sort='+order+']').click()
+    assert.equal(sort.open,false)
+    const selected = window.document.querySelectorAll('.card [data-favorite][aria-pressed=true]:not([hidden])')
+    assert.deepEqual([...selected].map(button=>button.dataset.favorite),order==='az'?urls:[...urls].reverse())
+  }
+})
+
 test('favorites are private, persistent, removable and separate from article revisions',async t=>{
   const db = new PGlite()
   t.after(()=>db.close())
@@ -102,6 +123,13 @@ test('favorites are private, persistent, removable and separate from article rev
   assert.equal((await visit(store,path,{edit})).statusCode,204)
   assert.equal((await visit(store,path,{edit})).statusCode,204)
   const fresh = wikiStore(null,query)
+  const homeFavorites = async (login=user)=>{
+    const home = new JSDOM((await visit(fresh,'/',{login})).body)
+    const stars = home.window.document.querySelectorAll('.card [data-favorite][aria-pressed=true]')
+    return [...stars].map(star=>star.dataset.favorite)
+  }
+  assert.deepEqual(await homeFavorites(),[item.url])
+  assert.deepEqual(await homeFavorites({...user,id:'other'}),[])
   const article = (await visit(fresh,item.url)).body
   assert.match(article,/data-tooltip="Edit"/)
   assert.match(article,/data-favorite="[^"]+" aria-pressed="true"/)
@@ -119,6 +147,81 @@ test('favorites are private, persistent, removable and separate from article rev
     await document.querySelector('[data-favorite]').onclick()
     assert.equal(document.querySelector('#favorites-empty').hidden,false)
     assert.equal((await fresh.favorites(user.id)).size,0)
+    assert.deepEqual(await homeFavorites(),[])
     assert.equal((await fresh.articles())[0].revision,0)
   } finally { window.close() }
+})
+
+test('new article page submits rich text and saves a dated article without overwriting existing URLs',async t=>{
+  const db = new PGlite()
+  t.after(()=>db.close())
+  const store = wikiStore(null,async (sql,args)=>(await db.query(sql,args)).rows)
+  const path = '/new-article/'
+  assert.match((await visit(store,'/')).body,/href="\/new-article\/"/)
+  const {window} = new JSDOM((await visit(store,path)).body,{url:site+path,runScripts:'outside-only',pretendToBeVisual:true})
+  t.after(()=>window.close())
+  const $ = selector=>window.document.querySelector(selector)
+  Object.assign(window,{TextEncoder,TextDecoder})
+  window.eval(await readFile('_site/js/editor.js','utf8'))
+  const today = new Date()
+  assert.equal($('[name=created]').value,new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10))
+  $('[name=title]').value='Our New Guide!'
+  $('[name=created]').value='2026-02-15'
+  for (const [key,name] of [['categories','Field Guides'],['tags','River Survey']]) {
+    const input = $('#add-'+key)
+    const action = $('[data-key='+key+'] .editor__add-label')
+    const type = value=>{
+      input.value = value
+      input.dispatchEvent(new window.Event('input',{bubbles:true}))
+    }
+    assert.ok(action.disabled)
+    const existing = input.list.options[0].value
+    type(existing.toLowerCase())
+    assert.equal(action.textContent,'Add')
+    action.click()
+    const chip = ()=>$('[data-key='+key+'] .chip')
+    assert.equal(chip().textContent,existing)
+    chip().click()
+    type(' '+name+' ')
+    assert.equal(action.textContent,'Create')
+    action.focus()
+    action.click()
+    assert.equal(chip().textContent,name)
+    assert.equal(input.value,'')
+    assert.equal(window.document.activeElement,input)
+    type(name.toLowerCase())
+    input.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter'}))
+    assert.equal(input.value,'')
+    assert.ok(action.disabled)
+  }
+  $('.tiptap p').textContent='First paragraph'
+  await new Promise(resolve=>setTimeout(resolve,20))
+  let edit
+  window.fetch = async (url,options)=>{
+    assert.equal(url,'/wiki/')
+    assert.equal(options.method,'POST')
+    edit = JSON.parse(options.body)
+    return {status:409}
+  }
+  await $('.editor__form').onsubmit({preventDefault(){}})
+  assert.match($('.editor [role=status]').textContent,/different title/)
+  assert.equal($('.tiptap p').textContent,'First paragraph')
+  assert.deepEqual(edit,{title:'Our New Guide!',created:'2026-02-15',body:'First paragraph',tags:['River Survey'],categories:['Field Guides']})
+  const post = (options={})=>visit(store,'/wiki/',{method:'POST',edit,...options})
+  assert.equal((await post({login:null})).statusCode,401)
+  assert.equal((await post({origin:'https://elsewhere.org'})).statusCode,403)
+  for (const invalid of [{created:'2026-02-30'},{title:' '},{body:''}]) {
+    assert.equal((await post({edit:{...edit,...invalid}})).statusCode,400)
+  }
+  const result = await post()
+  assert.equal(result.statusCode,201)
+  const {url} = JSON.parse(result.body)
+  assert.equal(url,'/wiki/our-new-guide/')
+  assert.equal((await post()).statusCode,409)
+  const next = new JSDOM((await visit(store,path)).body).window.document
+  assert.ok(next.querySelector('#choices-categories option[value="Field Guides"]'))
+  assert.ok(next.querySelector('#choices-tags option[value="River Survey"]'))
+  assert.match((await visit(store,url)).body,/First paragraph/)
+  assert.match((await visit(store,'/')).body,/Our New Guide!/)
+  assert.match((await visit(store,'/wiki/our-new-guide.md')).body,/created: "2026-02-15"/)
 })

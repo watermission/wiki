@@ -7,7 +7,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { createInterface } from 'node:readline'
 import send from 'send'
 import { neonAuth } from './neon-auth.mjs'
-import { check, localSite } from './check-mcp.mjs'
+import { check, isMcpCommand, localSite } from './check-mcp.mjs'
 
 const project = 'quiet-snow-08289317'
 const target = ['--project-id',project,'--branch','mcp']
@@ -214,7 +214,7 @@ async function run() {
   }
 }
 
-if (import.meta.main) run().catch(error=>{
+if (isMcpCommand(import.meta)) run().catch(error=>{
   console.error(error.cause?.message || error.message)
   process.exitCode=1
 })

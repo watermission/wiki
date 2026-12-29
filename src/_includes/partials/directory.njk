@@ -1,46 +1,49 @@
 {% from "partials/icons.njk" import icon %}
 {% set items = collections.articles %}
-<main>
-  <section class="hero relative overflow-hidden px-5 py-10 sm:py-12 text-center">
-    <div class="relative">
-      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">How can we help?</h1>
-      <form role="search" class="hero__search mx-auto mt-6 flex gap-3 items-center rounded-xl p-2 pl-5">
-        {{ icon('search',23) }}
-        <input class="flex-1 min-w-0 py-2" type="search" name="q" aria-label="Search the wiki" placeholder="Search the wiki…">
-        <button class="rounded-lg px-4 sm:px-7 py-3 text-sm font-bold">Search</button>
-      </form>
-    </div>
-  </section>
-  <div class="wrap directory grid gap-7 lg:gap-10 py-9 items-start">
+<main class="wrap py-9">
+  <h1 class="sr-only">All articles</h1>
+  <div class="directory grid gap-5 lg:gap-10 items-start">
     {% include "partials/filters.njk" %}
-    <section>
-      <div class="flex items-center justify-between gap-2 flex-wrap mb-5">
-        <h2 class="text-xl sm:text-2xl font-bold tracking-tight" aria-live="polite" id="count">All articles ({{ items.length }})</h2>
-        <label class="text-sm flex gap-2 items-center">Sort by
-          <select id="sort" class="rounded-lg p-2 font-medium">
-            <option value="az">A–Z</option><option value="za">Z–A</option>
-            <option value="new">Newest</option><option value="old">Oldest</option>
-            <option value="rank" hidden>Relevance</option>
-          </select>
-        </label>
+    <section class="min-w-0" aria-label="Articles">
+      <div class="directory-tools flex items-center justify-between gap-4 flex-wrap mb-5">
+        <form role="search" class="relative min-w-0">
+          {{ icon('search',20) }}
+          <input class="directory-control w-full" type="search" name="q" aria-label="Search the wiki" placeholder="Search">
+        </form>
+        <p class="result-count grid place-items-center rounded-full text-sm mr-6" aria-live="polite" aria-atomic="true">
+          <span class="sr-only">Article count </span><span id="count">{{ items.length }}</span>
+        </p>
+        <details class="sort relative" id="sort">
+          <summary class="accent flex items-center gap-2 font-medium cursor-pointer">
+            <span class="link">Sort by A–Z</span>{{ icon('sort',20) }}
+          </summary>
+          <div class="sort__options grid gap-1 text-sm" role="group" aria-label="Sort articles">
+            {% for key,label in {az:'A–Z',za:'Z–A',new:'Newest',old:'Oldest',rank:'Relevance'} %}
+            <button type="button" data-sort="{{ key }}" aria-pressed="{{ 'true' if key=='az' else 'false' }}" {% if key=='rank' %}hidden{% endif %}>{{ label }}</button>
+            {% endfor %}
+          </div>
+        </details>
+      </div>
+      <div id="active-filters" role="group" aria-label="Active filters" class="flex flex-wrap items-center gap-2 mb-5" hidden>
+        <div class="contents" id="filter-chips"></div>
+        <button type="button" class="accent text-sm font-medium link px-2 py-1" id="clear-filters">Clear all</button>
       </div>
       <div class="grid gap-4" id="articles">
         {% for a in items %}
-        <article class="panel card relative flex gap-4 sm:gap-5 p-5 sm:p-6" data-url="{{ a.url }}">
-          <span class="card__icon hidden sm:grid place-items-center">{{ icon('file',23) }}</span>
-          <a class="grow min-w-0 pr-10" href="{{ a.url }}">
-            <div class="flex justify-between gap-2 items-center">
+        <article class="panel card relative p-5 sm:p-6" data-url="{{ a.url }}">
+          <a class="block" href="{{ a.url }}">
+            <div class="pr-10">
               <h3 class="font-bold text-lg sm:text-xl tracking-tight">{{ a.title | escape }}</h3>
+              <p class="text-sm my-2 leading-relaxed">{{ a.excerpt | escape }}</p>
             </div>
-            <p class="text-sm my-2 leading-relaxed">{{ a.excerpt | escape }}</p>
             <div class="flex flex-wrap items-center gap-2 text-xs mt-4">
               {% for c in a.categories %}<span class="card__category font-bold">{{ c | escape }}</span>{% endfor %}
               {% for t in a.tags %}<span class="chip">{{ t | escape }}</span>{% endfor %}
-              <time class="sm:ml-auto" datetime="{{ a.created }}">{{ a.created | pretty }}</time>
+              <time class="ml-auto whitespace-nowrap" datetime="{{ a.created }}">{{ a.created | pretty }}</time>
             </div>
           </a>
-          {% set favorite = false %}
-          <span class="card__favorite absolute top-3 right-3">{% include "partials/star.njk" %}</span>
+          {% set favorite = favoriteUrls and favoriteUrls.has(a.url) %}
+          <span class="card__favorite absolute top-3 right-2 sm:right-3">{% include "partials/star.njk" %}</span>
         </article>
         {% endfor %}
       </div>

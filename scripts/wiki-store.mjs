@@ -16,13 +16,20 @@ export function wikiStore(connection, query) {
       url text NOT NULL, revision integer NOT NULL, body text NOT NULL,
       categories jsonb NOT NULL, tags jsonb NOT NULL, author_id text NOT NULL,
       saved_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (url, revision)
-    )`,[]).then(()=>true).catch(error=>{ ready = null; throw error })
+    )`,[]).then(()=>db(`CREATE TABLE IF NOT EXISTS public.wiki_articles (
+      url text PRIMARY KEY, title text NOT NULL, categories jsonb NOT NULL,
+      tags jsonb NOT NULL, created date NOT NULL, updated date,
+      body text NOT NULL, author_id text NOT NULL, saved_at timestamptz NOT NULL DEFAULT now()
+    )`,[])).then(()=>true).catch(error=>{ ready = null; throw error })
     await ready
-    const [items,changes] = await Promise.all([
+    const [items,changes,created] = await Promise.all([
       sourceArticles(),
       db(`SELECT DISTINCT ON (url) url, revision, body, categories, tags, saved_at
-          FROM public.wiki_revisions ORDER BY url, revision DESC`,[])
+          FROM public.wiki_revisions ORDER BY url, revision DESC`,[]),
+      db(`SELECT url,title,categories,tags,created::text,updated::text,body FROM public.wiki_articles`,[])
     ])
+    for (const row of created) items.push(summarize({...row,raw:row.url.replace(/\/$/,'.md'),revision:1,
+      created:iso(row.created),updated:row.updated?iso(row.updated):null}))
     const latest = new Map(changes.map(row=>[row.url,row]))
     return items.map(item=>{
       const row = latest.get(item.url)
@@ -39,6 +46,14 @@ export function wikiStore(connection, query) {
       VALUES ($1,$2,$3,$4::jsonb,$5::jsonb,$6)
       ON CONFLICT (url,revision) DO NOTHING RETURNING revision`,
       [url,revision+1,body,JSON.stringify(categories),JSON.stringify(tags),author])
+    return rows.length===1
+  }
+  async function create({url,title,categories,tags,created,updated,body},author) {
+    const rows=await db(`INSERT INTO public.wiki_articles
+      (url,title,categories,tags,created,updated,body,author_id)
+      VALUES ($1,$2,$3::jsonb,$4::jsonb,$5,$6,$7,$8)
+      ON CONFLICT (url) DO NOTHING RETURNING url`,
+      [url,title,JSON.stringify(categories),JSON.stringify(tags),created,updated||null,body,author])
     return rows.length===1
   }
   let favoritesReady
@@ -59,7 +74,7 @@ export function wikiStore(connection, query) {
       ? 'INSERT INTO public.wiki_favorites (user_id,url) VALUES ($1,$2) ON CONFLICT DO NOTHING'
       : 'DELETE FROM public.wiki_favorites WHERE user_id=$1 AND url=$2',[userId,url])
   }
-  return {articles,save,favorites,setFavorite}
+  return {articles,save,create,favorites,setFavorite}
 }
 
 export function validateEdit(input) {

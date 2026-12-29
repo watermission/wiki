@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { once } from 'node:events'
-import { check } from './check-mcp.mjs'
+import { check, isMcpCommand } from './check-mcp.mjs'
 
 const resource = 'http://localhost:8080/mcp'
 const redirect = 'http://127.0.0.1:8091/callback'
@@ -103,7 +103,7 @@ export async function tryTools(token,request=fetch,query='brand guidelines') {
   version = info.protocolVersion
   await call('notifications/initialized',{},true)
   const {tools} = await call('tools/list')
-  if (tools.length!==2 || !tools.every(t=>t.annotations.readOnlyHint)) throw Error('Unexpected tool list.')
+  if (tools.length!==4 || !tools.every(t=>t.annotations.readOnlyHint)) throw Error('Unexpected tool list.')
   console.log('PASS  Read-only MCP tools available')
   const tool = async (name,args)=>JSON.parse((await call('tools/call',{name,arguments:args})).content[0].text)
   const {results} = await tool('search',{query})
@@ -112,6 +112,11 @@ export async function tryTools(token,request=fetch,query='brand guidelines') {
   const article = await tool('fetch',{id:results[0].id})
   if (article.id!==results[0].id || !article.text) throw Error('Missing or incorrect article.')
   console.log('PASS  Retrieved the matching article ('+article.text.length+' characters)')
+  const siteResults = await tool('site_search',{query:'Water Mission Guide'})
+  if (!siteResults.results?.some(item=>item.domain==='brand.watermission.org')) throw Error('Public brand guide search returned no results.')
+  const brandPage = await tool('site_fetch',{id:siteResults.results.find(item=>item.domain==='brand.watermission.org').id})
+  if (!brandPage.text || brandPage.domain!=='brand.watermission.org') throw Error('Could not retrieve public brand guide page.')
+  console.log('PASS  Public brand guide search and fetch succeeded')
 }
 
 async function main() {
@@ -124,7 +129,7 @@ async function main() {
   await tryTools(await authorize(provider,clientId()),fetch,process.argv[2])
 }
 
-if (import.meta.main) main().catch(error=>{
+if (isMcpCommand(import.meta)) main().catch(error=>{
   console.error(error.cause?.code || error.message)
   process.exitCode = 1
 })

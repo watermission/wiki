@@ -7,6 +7,7 @@ const dialog = document.querySelector('.editor')
 const form = dialog.querySelector('form')
 const status = dialog.querySelector('[role=status]')
 const open = document.querySelector('#edit-article')
+const creating = !open
 const rich = dialog.querySelector('#rich-text')
 const source = dialog.querySelector('#markdown')
 const mode = dialog.querySelector('#source-mode')
@@ -27,9 +28,9 @@ function chip(button) {
 
 function add(field) {
   const input = field.querySelector('input')
-  const label = input.value.trim()
+  const label = field.match?.() || input.value.trim()
   if (!label) return
-  const existing = [...field.querySelectorAll('button')]
+  const existing = [...field.querySelectorAll('.chip')]
   if (!existing.some(b=>b.textContent.toLowerCase()===label.toLowerCase())) {
     const button = document.createElement('button')
     button.type = 'button'
@@ -40,16 +41,36 @@ function add(field) {
     dirty = true
   }
   input.value = ''
+  field.updateAction?.()
 }
 
 for (const field of fields) {
   const initial = field.innerHTML
   field.restore = ()=>{
     field.innerHTML = initial
-    field.querySelectorAll('button').forEach(chip)
+    field.querySelectorAll('.chip').forEach(chip)
     const input = field.querySelector('input')
-    input.onblur = ()=>add(field)
-    input.oninput = ()=>{ dirty = true }
+    const action = field.querySelector('.editor__add-label')
+    if (action) {
+      const choices = new Map([...input.list.options].map(({value})=>[value.toLowerCase(),value]))
+      field.match = ()=>choices.get(input.value.trim().toLowerCase())
+      field.updateAction = ()=>{
+        action.disabled = !input.value.trim()
+        action.textContent = action.disabled || field.match() ? 'Add' : 'Create'
+        action.setAttribute('aria-label',action.textContent+' '+action.dataset.label)
+      }
+      action.onclick = ()=>{
+        add(field)
+        input.focus()
+      }
+      field.addEventListener('focusout',event=>{
+        if (!field.contains(event.relatedTarget)) add(field)
+      })
+    } else input.onblur = ()=>add(field)
+    input.oninput = ()=>{
+      dirty = true
+      field.updateAction?.()
+    }
     input.onkeydown = event=>{
       if (!event.isComposing && ['Enter',','].includes(event.key)) {
         event.preventDefault()
@@ -139,24 +160,35 @@ mode.onclick = ()=>{
     showSource(true)
   } else visual()
 }
-open.hidden = false
-open.onclick = ()=>{
+function start() {
   for (const field of fields) field.restore()
   status.textContent = ''
   source.value = source.defaultValue
   dirty = false
-  dialog.showModal()
+  if (!creating) dialog.showModal()
   visual()
 }
 function cancel() {
-  if (!busy && (!dirty || window.confirm('Discard your changes?'))) dialog.close()
+  if (busy || (dirty && !window.confirm('Discard your changes?'))) return
+  dirty = false
+  if (creating) location.assign('/')
+  else dialog.close()
 }
-dialog.querySelector('.editor__close').onclick = cancel
 dialog.querySelector('.editor__cancel').onclick = cancel
-dialog.oncancel = event=>{ event.preventDefault(); cancel() }
-dialog.onclose = ()=>{ editor?.destroy(); editor = null }
+if (creating) {
+  const today = new Date()
+  form.elements.created.valueAsNumber = Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
+  form.oninput = ()=>{ dirty = true }
+  start()
+} else {
+  open.hidden = false
+  open.onclick = start
+  dialog.querySelector('.editor__close').onclick = cancel
+  dialog.oncancel = event=>{ event.preventDefault(); cancel() }
+  dialog.onclose = ()=>{ editor?.destroy(); editor = null }
+}
 window.addEventListener('beforeunload',event=>{
-  if (dialog.open && dirty) {
+  if ((creating || dialog.open) && dirty) {
     event.preventDefault()
     event.returnValue = true
   }
@@ -165,10 +197,19 @@ window.addEventListener('beforeunload',event=>{
 form.onsubmit = async event=>{
   event.preventDefault()
   if (busy) return
-  const payload = {revision:Number(dialog.dataset.revision),body:body()}
+  const payload = {body:body()}
+  if (creating) {
+    payload.title = form.elements.title.value.trim()
+    payload.created = form.elements.created.value
+    if (!payload.title) {
+      status.textContent = 'Enter an article title.'
+      form.elements.title.focus()
+      return
+    }
+  } else payload.revision = Number(dialog.dataset.revision)
   for (const field of fields) {
     add(field)
-    payload[field.dataset.key] = [...field.querySelectorAll('button')].map(b=>b.textContent)
+    payload[field.dataset.key] = [...field.querySelectorAll('.chip')].map(b=>b.textContent)
   }
   if (!payload.body.trim()) {
     status.textContent = 'Add some content before saving.'
@@ -180,8 +221,14 @@ form.onsubmit = async event=>{
   status.textContent = 'Saving…'
   try {
     const response = await fetch(dialog.dataset.url,{
-      method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error'
+      method:creating?'POST':'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error'
     })
+    if (creating && response.status===201) {
+      const {url} = await response.json()
+      dirty = false
+      location.replace(url)
+      return
+    }
     if (response.status===204) {
       dirty = false
       location.reload()
@@ -191,7 +238,7 @@ form.onsubmit = async event=>{
       400:'Use up to 40 labels per group and 100,000 characters of content.',
       401:'Sign in again in another tab, then retry.',
       403:'Your account does not have access.',
-      409:'Someone else saved changes. Copy your work and reload before editing again.',
+      409:creating?'That article URL is taken. Try a different title.':'Someone else saved changes. Copy your work and reload before editing again.',
       413:'The article is too large.'
     })[response.status] || 'Could not save. Try again.'
   } catch {

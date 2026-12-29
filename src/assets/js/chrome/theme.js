@@ -11,7 +11,9 @@
   system.addEventListener('change',applyTheme)
   document.addEventListener('DOMContentLoaded',()=>{
     applyTheme()
-    document.querySelector('#theme').onclick = ()=>{
+    const toggle = document.querySelector('#theme')
+    if (!toggle) return
+    toggle.onclick = ()=>{
       choice = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
       applyTheme()
       try { localStorage.setItem('wiki-theme',choice) } catch {}

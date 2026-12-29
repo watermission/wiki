@@ -1,5 +1,14 @@
+{% if creating %}
+<main class="wrap py-10">
+  <nav aria-label="Breadcrumb" class="text-sm mb-7"><a class="accent link" href="/">All articles</a> / New Article</nav>
+  <section class="editor editor--page" aria-labelledby="editor-title" data-url="/wiki/">
+{% else %}
 <dialog class="editor" aria-labelledby="editor-title" data-url="{{ a.url }}" data-revision="{{ a.revision }}">
+{% endif %}
   <form class="editor__form">
+    {% if creating %}
+    <header class="editor__bar"><h1 id="editor-title" class="text-3xl font-bold tracking-tight">New Article</h1></header>
+    {% else %}
     <header class="editor__bar">
       <div>
         <span class="accent text-xs font-bold uppercase tracking-wider">Edit article</span>
@@ -7,14 +16,29 @@
       </div>
       <button type="button" class="editor__close" aria-label="Close editor">×</button>
     </header>
+    {% endif %}
     <div class="editor__fields">
+      {% if creating %}
+      <div class="editor__metadata grid gap-5 mb-5">
+        <label class="grid gap-2 font-bold text-sm">Title
+          <input name="title" required maxlength="200" placeholder="Article title">
+        </label>
+        <label class="grid gap-2 font-bold text-sm">Date
+          <input name="created" type="date" required min="0001-01-01" max="9999-12-31">
+        </label>
+      </div>
+      {% endif %}
       <div class="grid sm:grid-cols-2 gap-5">
         {% for key in ['categories','tags'] %}
-        <div class="grid gap-2">
+        {% set singular = 'category' if key=='categories' else 'tag' %}
+        <div class="grid gap-2 min-w-0 content-start">
           <label class="font-bold text-sm" for="add-{{ key }}">{{ key | capitalize }}</label>
           <div class="editor__labels" data-key="{{ key }}">
             {% for label in a[key] %}<button type="button" class="chip">{{ label | escape }}</button>{% endfor %}
-            <input id="add-{{ key }}" list="choices-{{ key }}" maxlength="64" placeholder="Add {{ 'category' if key=='categories' else 'tag' }}…" autocomplete="off">
+            <input id="add-{{ key }}" list="choices-{{ key }}" maxlength="64" placeholder="{{ 'Find or create' if creating else 'Add' }} {{ singular }}…" autocomplete="off">
+            {% if creating %}
+            <button type="button" class="editor__add-label" data-label="{{ singular }}" aria-label="Add {{ singular }}" disabled>Add</button>
+            {% endif %}
           </div>
           <datalist id="choices-{{ key }}">
             {% for opt in collections.articles | options(key) %}<option value="{{ opt.label | escape }}"></option>{% endfor %}
@@ -22,7 +46,7 @@
         </div>
         {% endfor %}
       </div>
-      <p class="text-xs mt-2">Choose a suggestion or type a new label and press Enter.</p>
+      <p class="text-xs mt-2">{% if creating %}Choose a suggestion or type a new name and press Enter. New categories and tags become available when you create the article.{% else %}Choose a suggestion or type a new label and press Enter.{% endif %}</p>
       <div class="flex items-center justify-between my-3">
         <h3 class="font-bold text-sm">Content</h3>
         <button class="accent link text-sm" type="button" id="source-mode">Edit Markdown</button>
@@ -36,8 +60,13 @@
     <footer class="editor__bar">
       <span role="status" class="text-sm"></span>
       <button type="button" class="editor__cancel link text-sm font-medium ml-auto">Cancel</button>
-      <button type="submit" class="editor__primary">Save changes</button>
+      <button type="submit" class="editor__primary">{{ 'Create article' if creating else 'Save changes' }}</button>
     </footer>
   </form>
+{% if creating %}
+  </section>
+</main>
+{% else %}
 </dialog>
+{% endif %}
 <script src="/js/editor.js" defer></script>

@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url'
 import { parseEnv } from 'node:util'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -40,7 +41,16 @@ export async function check(site = localSite, {discovery=true,signal=AbortSignal
   console.log('PASS  Neon OAuth discovery')
   return provider
 }
-if (import.meta.main) check(process.argv[2]).catch(error=>{
+export function isMcpCommand(meta) {
+  if (meta.main !== undefined) return meta.main
+  if (process.argv[1] && meta.url===pathToFileURL(process.argv[1]).href) {
+    console.error('Node '+process.version+' cannot run this MCP command. Run "nvm use" in the wiki directory to switch to Node 26, then retry.')
+    process.exitCode = 1
+  }
+  return false
+}
+
+if (isMcpCommand(import.meta)) check(process.argv[2]).catch(error=>{
   console.error(error.cause?.code || error.message)
   process.exitCode = 1
 })

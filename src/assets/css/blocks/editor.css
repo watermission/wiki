@@ -25,9 +25,19 @@ body:has(.editor[open]) { overflow: hidden; }
 .editor__fields { overflow: auto; padding: 1.5rem 5%; border-block: 1px solid var(--ground); }
 .editor__body, .editor__labels { border: 1px solid var(--color--mid-gray); border-radius: 8px; }
 .editor__labels { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .6rem; }
-.editor__labels .chip { font-size: .8rem; }
+.editor__labels .chip { overflow-wrap: anywhere; font-size: .8rem; }
 .editor__labels .chip::after { content: ' ×'; color: var(--accent); font-weight: 700; }
 .editor__labels input { min-width: 0; flex: 1 0 8rem; width: 8rem; padding: .3rem; font-size: .875rem; }
+.editor__add-label {
+  margin-left: auto;
+  padding: .45rem .8rem;
+  border-radius: .5rem;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--ground);
+}
+.editor__add-label:enabled:hover { background: var(--accent); color: var(--paper); }
 .editor__tools {
   display: flex;
   flex-wrap: wrap;
@@ -50,3 +60,18 @@ body:has(.editor[open]) { overflow: hidden; }
 .editor .prose { white-space: pre-wrap; }
 .editor__body:focus-within, .editor__labels:focus-within { border-color: var(--accent); }
 .prose blockquote { border-left: 3px solid var(--accent); padding-left: 1rem; }
+
+.editor--page, .editor--page .editor__form { max-height: none; }
+.editor--page .editor__fields { overflow: visible; }
+.editor--page .editor__tools { top: 0; }
+.editor__metadata input {
+  width: 100%;
+  min-width: 0;
+  padding: .9rem;
+  border: 1px solid var(--color--mid-gray);
+  border-radius: 8px;
+  font-weight: 400;
+}
+@media (min-width: 640px) {
+  .editor__metadata { grid-template-columns: minmax(0,1fr) 12rem; }
+}

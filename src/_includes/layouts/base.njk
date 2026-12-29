@@ -13,24 +13,29 @@
 </head>
 <body{% if login %} class="login"{% endif %}>
 {% if not login %}
+<script src="/js/chrome/account-menu.js" defer></script>
 <header class="masthead">
   <div class="wrap flex items-center justify-between py-5">
-    <a href="/" class="flex gap-3 sm:gap-6 items-center">
+    <a href="/" class="flex gap-2 min-[360px]:gap-3 sm:gap-6 items-center">
       <img class="masthead__light" src="/logo-color.svg" alt="Water Mission">
       <img class="masthead__dark" src="/logo.svg" alt="Water Mission">
       <span class="masthead__title pl-3 sm:pl-6 font-bold sm:text-xl">Marketing Wiki</span>
     </a>
-    <div class="ml-auto flex items-center gap-3 sm:gap-5">
     {% if editable %}
-    <a href="/favorites/" class="masthead__favorites link flex items-center gap-1.5 text-xs font-medium" aria-label="View favorites" title="View favorites" {% if favoritesPage %}aria-current="page"{% endif %}>
-      {{ icon('star',18) }}<span class="hidden sm:inline">Favorites</span>
-    </a>
-    {% endif %}
-    <form method="post" action="/logout"><button aria-label="Log out" title="Log out" class="link flex items-center gap-1.5 whitespace-nowrap text-xs font-medium">{{ icon('logout', 16) }}<span class="hidden sm:inline">Log out</span></button></form>
-    <button class="masthead__toggle grid place-items-center" aria-label="Dark mode" id="theme">
-      <span class="masthead__light">{{ icon('moon') }}</span><span class="masthead__dark">{{ icon('sun') }}</span>
-    </button>
+    <div class="ml-auto flex items-center gap-4 sm:gap-5">
+    <a href="/new-article/" class="new-article-link link" aria-label="New Article">{{ icon('file',20) }}<span class="hidden min-[520px]:inline">New Article</span></a>
+    <details class="account-menu relative">
+      <summary class="account-menu__trigger" aria-label="Account menu">{{ initials | default('WM') | escape }}</summary>
+      <div class="account-menu__panel" aria-label="Account options">
+        <a href="/favorites/" class="account-menu__item" {% if favoritesPage %}aria-current="page"{% endif %}>{{ icon('star',18) }}<span>Favorites</span></a>
+        <button class="account-menu__item" aria-label="Toggle light and dark mode" id="theme">
+          <span class="masthead__light">{{ icon('moon',18) }}</span><span class="masthead__dark">{{ icon('sun',18) }}</span><span>Light / dark mode</span>
+        </button>
+        <form method="post" action="/logout"><button aria-label="Log out" class="account-menu__item">{{ icon('logout',18) }}<span>Log out</span></button></form>
+      </div>
+    </details>
     </div>
+    {% endif %}
   </div>
 </header>
 {% endif %}
